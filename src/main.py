@@ -13,6 +13,7 @@ from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+from animated import make_animated_video
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -32,65 +33,24 @@ def make_scripts():
     day = datetime.now(TZ).timetuple().tm_yday
     chosen = [ANIMALS[(day + i) % len(ANIMALS)] for i in range(4)]
     shorts = []
-    for i, (name, animal, lesson) in enumerate(chosen[:3], 1):
-        scripts = [
-            f"¡Hola, amiguitos! Hoy conoceremos a {name}. Una mañana encontró a un pajarito que no podía volver a su nido. {name} quiso ayudarlo, pero primero se detuvo a escuchar. El pajarito señaló una rama bajita. Con mucho cuidado, {name} lo acompañó hasta allí y esperó a que su mamá llegara. ¡Qué alegría! Todos celebraron juntos. ¿La enseñanza de hoy? {lesson} ¡Hasta la próxima aventura!",
-            f"En un bosque lleno de colores vivía {name}. Un día vio que sus amigos estaban tristes porque nadie quería jugar con ellos. Entonces tuvo una idea: organizó un juego donde todos podían participar. Al principio algunos tenían miedo, pero {name} los animó con una sonrisa. Pronto todos reían y compartían. El bosque se llenó de alegría. Recuerda: {lesson} ¡Nos vemos pronto!",
-            f"¡Aventura animal! {name} salió a explorar y encontró un camino lleno de flores. Quería llegar rápido al otro lado, pero escuchó un sonido suave. Era un pequeño amigo que necesitaba compañía. {name} decidió detenerse y ayudar. Juntos descubrieron que el camino era más divertido cuando nadie se quedaba atrás. Y aprendieron algo importante: {lesson}."
+    for name, animal, lesson in chosen[:3]:
+        scenes = [
+            {"place":"bosque","speaker":name,"role":"protagonista","animal":animal,"companion":"pajaro","line":"¡Hola! ¿Qué haces aquí, amiguito?"},
+            {"place":"rio","speaker":"Pajarito","role":"amigo","animal":"pajaro","companion":animal,"line":"No encuentro el camino de regreso a mi nido. ¿Me ayudas?"},
+            {"place":"bosque","speaker":name,"role":"protagonista","animal":animal,"companion":"pajaro","line":"¡Claro! Vamos juntos, y recuerda: " + lesson},
         ]
-        shorts.append((f"{name}: una gran lección", scripts[i-1], animal))
+        shorts.append((f"{name}: una gran lección", scenes, animal))
     name, animal, lesson = chosen[3]
-    long_script = (
-        f"¡Bienvenidos a Mundo Animalitos! Hoy viviremos una aventura especial con {name}. "
-        f"En un bosque tranquilo, rodeado de árboles, flores y un río brillante, {name} se despertó con una misión: "
-        "preparar una fiesta para todos sus amigos. Quería que fuera el día más alegre del año. "
-        "Primero buscó frutas maduras. Caminó por el sendero, saludó a las aves y recogió manzanas que habían caído al suelo. "
-        "Después encontró a una ardillita que intentaba cargar demasiadas nueces. "
-        f"{name} se acercó y preguntó si necesitaba ayuda. La ardillita sonrió y aceptó. "
-        "Entre los dos llevaron todo hasta un árbol grande. "
-        "Más adelante encontraron a dos conejitos que no se ponían de acuerdo sobre dónde decorar. "
-        f"{name} escuchó las dos ideas y propuso combinar las decoraciones. Así todos pudieron participar. "
-        "Cuando el sol comenzó a bajar, una nube cubrió el cielo y cayó una lluvia suave. "
-        "Los amigos corrieron a refugiarse. Por un momento pensaron que la fiesta tendría que cancelarse. "
-        "Pero {name} tuvo otra idea: podían celebrar bajo las ramas grandes del árbol. "
-        "Colocaron hojas como adornos, acomodaron las frutas y prepararon canciones. "
-        "Poco a poco llegaron más animales. Cada uno llevó algo: unos trajeron flores, otros contaron historias y otros ayudaron a ordenar. "
-        "La lluvia pasó y apareció un arcoíris precioso. Todos salieron a mirarlo y dieron las gracias por estar juntos. "
-        "Después de la lluvia, los amigos descubrieron que algunas flores se habían doblado y que el pequeño puente de madera estaba cubierto de hojas. "
-        "Nadie se preocupó demasiado. La ardillita reunió ramitas, los conejitos acomodaron las hojas y las aves cantaron para animar el trabajo. "
-        f"{name} organizó pequeñas tareas para que todos pudieran colaborar sin cansarse. "
-        "Mientras trabajaban, una mariposa encontró una flor que todavía tenía gotas de lluvia. "
-        "La observó con cuidado y llamó a los demás para compartir aquel pequeño tesoro. "
-        "Todos aprendieron que la naturaleza tiene sorpresas hermosas cuando la miramos con atención. "
-        "Cuando terminaron de limpiar el puente, pudieron cruzarlo juntos para llegar a un claro lleno de luciérnagas. "
-        "Esperaron a que anocheciera y vieron cómo las lucecitas aparecían entre los árboles, como pequeñas estrellas que habían bajado del cielo. "
-        "Los amigos se sentaron en círculo y cada uno contó algo bueno que le había pasado durante el día. "
-        "Uno agradeció la ayuda recibida, otro habló de una nueva amistad y otro dijo que se sentía feliz por haber participado. "
-        "La tortuguita recordó que al principio del día pensaba que no podría terminar sus tareas a tiempo. "
-        "Pero sus amigos le explicaron que no tenía que hacerlo todo de prisa: podía avanzar poco a poco y pedir apoyo cuando lo necesitara. "
-        "La ardillita contó que antes le daba vergüenza hablar con los demás, pero que aquella tarde se sintió escuchada. "
-        "Los conejitos dijeron que combinar sus ideas había sido mucho mejor que discutir para decidir quién tenía la razón. "
-        "Cada animal descubrió que podía aprender algo de los demás. "
-        "Para cerrar la noche, inventaron una canción sencilla sobre cuidar el bosque, respetar a los amigos y agradecer las cosas buenas. "
-        "La cantaron despacito, acompañados por el sonido del río y el canto de los grillos. "
-        "Después apagaron las pequeñas lámparas y caminaron juntos por el sendero iluminado por la luna. "
-        "Antes de separarse, acordaron que al día siguiente revisarían el puente y plantarían nuevas flores junto al camino. "
-        "Así, la celebración también se convirtió en el comienzo de un proyecto para cuidar su hogar. "
-        f"{name} escuchó cada historia y comprendió que todos tenían algo importante que aportar. "
-        "Entonces propuso que, cada semana, organizaran una tarde para ayudarse y compartir juegos. "
-        "Todos estuvieron de acuerdo. Antes de volver a casa, guardaron la comida que había sobrado para compartirla al día siguiente. "
-        "También dejaron el lugar limpio, porque cuidar el bosque era responsabilidad de todos. "
-        "Al despedirse, prometieron recordar aquella aventura cada vez que necesitaran trabajar en equipo. "
-        "Y así, una tarde que parecía arruinada por la lluvia terminó convirtiéndose en una de las celebraciones más bonitas del bosque. "
-        f"Al final, {name} comprendió que una fiesta no necesita ser perfecta para ser especial. "
-        "Lo que la hace inolvidable es la amistad, la colaboración y el cariño que compartimos. "
-        f"Lo importante es compartir, escuchar y ayudar. Y hoy aprendimos: {lesson} "
-        "Piensa un momento: ¿qué pequeño gesto podrías hacer mañana para ayudar a alguien? "
-        "Puede ser compartir un juguete, escuchar a un amigo o cuidar una planta. Las acciones pequeñas también hacen una gran diferencia. "
-        "Gracias por acompañarnos en esta aventura de Mundo Animalitos. Si te gustó, vuelve mañana para conocer otra historia. "
-        "¡Hasta pronto, pequeños exploradores!"
-    )
-    return shorts, (f"La gran aventura de {name}", long_script, animal)
+    long_scenes = [
+        {"place":"bosque","speaker":"Narrador","role":"narrador","animal":animal,"line":f"En un bosque lleno de colores vivía {name}. Hoy quería preparar una fiesta para todos sus amigos."},
+        {"place":"pradera","speaker":name,"role":"protagonista","animal":animal,"companion":"ardilla","line":"¡Hola, ardillita! ¿Quieres ayudarme a recoger frutas para la fiesta?"},
+        {"place":"pradera","speaker":"Ardillita","role":"amigo","animal":"ardilla","companion":animal,"line":"¡Sí! Pero estas nueces pesan mucho. ¿Me echas una patita?"},
+        {"place":"rio","speaker":name,"role":"protagonista","animal":animal,"companion":"tortuga","line":"¡Por supuesto! Y tú, tortuguita, ¿qué idea tienes para decorar?"},
+        {"place":"rio","speaker":"Tortuguita","role":"amigo","animal":"tortuga","companion":animal,"line":"Podemos usar flores y hojas. ¡Así todos participamos!"},
+        {"place":"noche","speaker":name,"role":"protagonista","animal":animal,"companion":"ardilla","line":"¡Lo logramos! Aunque llovió, trabajando juntos hicimos una fiesta preciosa."},
+        {"place":"jardin","speaker":"Narrador","role":"narrador","animal":animal,"line":f"Y aprendieron que {lesson} Gracias por acompañarnos. ¿Qué harías tú para ayudar a un amigo?"},
+    ]
+    return shorts, (f"La gran aventura de {name}", long_scenes, animal)
 
 def get_font(size, bold=False):
     candidates = [
@@ -219,26 +179,21 @@ def main():
     if len(slots) < 4:
         print("Aviso: la ejecución comenzó tarde; se programarán solo los horarios que aún permitan 20 minutos de anticipación.")
     shorts, long_video = make_scripts()
-    items = [(t,s[0] + " #Shorts",s[1],s[2],True,slot) for t,s,slot in zip(["short"]*3,shorts,slots[:3])]
+    items = [(s[0] + " #Shorts",s[1],s[2],True,slot) for s,slot in zip(shorts,slots[:3])]
     if len(slots) >= 4:
-        items.append(("long",long_video[0],long_video[1],long_video[2],False,slots[3]))
+        items.append((long_video[0],long_video[1],long_video[2],False,slots[3]))
     elif len(slots) == 3:
         print("No hay un horario futuro suficiente para el video largo; se omitirá hoy.")
     if not items:
         raise RuntimeError("No quedan horarios futuros para programar. Ejecuta el flujo más temprano.")
     youtube = youtube_client()
-    for idx, (kind,title,script,animal,vertical,publish_at) in enumerate(items,1):
+    for idx, (title,scenes,animal,vertical,publish_at) in enumerate(items,1):
         with tempfile.TemporaryDirectory() as tmp:
-            tmp=Path(tmp)
-            image=tmp/"card.jpg"
-            audio=tmp/"voice.mp3"
-            video=tmp/"video.mp4"
-            make_card(title,animal,vertical,image)
-            asyncio.run(make_audio(script,audio))
-            render_video(image,audio,video,vertical)
-            desc = ("Un cuento breve para aprender y divertirnos con animales. "
+            video=Path(tmp)/"video.mp4"
+            make_animated_video(title,animal,scenes,video,vertical)
+            desc = ("Cuento animado con personajes que hablan y viven una aventura. "
                     "Contenido creado para niños. #MundoAnimalitos #Shorts" if vertical else
-                    "Una historia infantil de animales con una enseñanza positiva. "
+                    "Cuento infantil animado con diálogos, personajes y una enseñanza positiva. "
                     "Contenido creado para niños. #MundoAnimalitos")
             upload_video(youtube,video,title,desc,publish_at.astimezone(ZoneInfo("UTC")))
 
