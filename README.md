@@ -2,14 +2,14 @@
 
 Proyecto para producir y programar videos infantiles en YouTube desde GitHub Actions, sin depender de que tu computadora esté encendida.
 
-## Primera versión
+## Formato de producción actual
 - Prepara 3 videos verticales cortos y 1 video horizontal por ejecución diaria.
-- Genera narración en español con Edge TTS y tarjetas gráficas originales sencillas.
+- Crea cuentos por escenas con fondos cambiantes, personajes 2D que se mueven, boca animada y diálogos con voces distintas en español (Edge TTS).
 - Declara el contenido como creado para niños durante la subida a YouTube.
 - Programa las publicaciones como privadas con fecha de publicación.
 - Se ejecuta en la nube con GitHub Actions.
 
-**Límites reales:** los gráficos de esta primera versión son ilustraciones sencillas, no animación 3D ni imágenes IA. Edge TTS depende de un servicio externo. GitHub Actions y YouTube API tienen cuotas y límites; esto no equivale a generación ilimitada garantizada.
+**Límites reales:** esta versión usa animación 2D programática, no animación 3D ni generación cinematográfica por IA. Los movimientos son sencillos y los diálogos se sintetizan con Edge TTS; depende de un servicio externo. La nueva versión aún debe pasar una ejecución de prueba antes de considerarse validada. GitHub Actions y YouTube API tienen cuotas y límites; esto no equivale a generación ilimitada garantizada.
 
 ## Configuración necesaria
 1. En Google Cloud crea un proyecto y habilita **YouTube Data API v3**.
