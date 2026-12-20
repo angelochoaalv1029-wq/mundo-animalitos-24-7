@@ -14,12 +14,13 @@ Proyecto para producir y programar videos infantiles en YouTube desde GitHub Act
 ## Configuración necesaria
 1. En Google Cloud crea un proyecto y habilita **YouTube Data API v3**.
 2. Configura OAuth para una aplicación de escritorio y autoriza el canal de YouTube correcto.
-3. Obtén un refresh token mediante el flujo OAuth oficial.
-4. En este repositorio abre **Settings → Secrets and variables → Actions → New repository secret** y agrega:
+3. Descarga el JSON OAuth y guárdalo localmente como `client_secret.json` en la carpeta del proyecto (no lo subas a GitHub).
+4. En tu computadora instala dependencias con `pip install -r requirements.txt` y ejecuta `python scripts/get_youtube_token.py`. Autoriza el canal correcto en la ventana del navegador.
+5. Copia los tres valores que imprime el programa a **Settings → Secrets and variables → Actions → New repository secret**:
    - `YOUTUBE_CLIENT_ID`
    - `YOUTUBE_CLIENT_SECRET`
    - `YOUTUBE_REFRESH_TOKEN`
-5. En **Actions**, habilita los workflows si GitHub lo solicita.
+6. En **Actions**, habilita los workflows si GitHub lo solicita.
 
 No compartas contraseñas, tokens ni archivos de credenciales. Los secretos van únicamente en GitHub Actions Secrets.
 
