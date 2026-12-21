@@ -13,7 +13,7 @@ vertical = bool(cfg["vertical"])
 animal = cfg.get("animal", "conejo")
 scene_name = cfg.get("place", "bosque")
 
-bpy.ops.object.select_all(action="SELECT)
+bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
 def mat(name, color, rough=0.78):
