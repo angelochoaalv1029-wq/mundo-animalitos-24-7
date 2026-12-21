@@ -13,7 +13,7 @@ from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
-from animated import make_animated_video
+from blender3d import make_3d_video
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -190,7 +190,7 @@ def main():
     for idx, (title,scenes,animal,vertical,publish_at) in enumerate(items,1):
         with tempfile.TemporaryDirectory() as tmp:
             video=Path(tmp)/"video.mp4"
-            make_animated_video(title,animal,scenes,video,vertical)
+            make_3d_video(title,animal,scenes,video,vertical)
             desc = ("Cuento animado con personajes que hablan y viven una aventura. "
                     "Contenido creado para niños. #MundoAnimalitos #Shorts" if vertical else
                     "Cuento infantil animado con diálogos, personajes y una enseñanza positiva. "
