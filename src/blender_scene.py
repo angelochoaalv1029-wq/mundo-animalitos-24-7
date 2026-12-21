@@ -97,7 +97,7 @@ bpy.ops.object.light_add(type="AREA", location=(-4,-6,8))
 light=bpy.context.object; light.data.energy=950; light.data.shape="DISK"; light.data.size=7
 light.rotation_euler=(math.radians(25),0,math.radians(-25))
 
-scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.render.engine="BLENDER_EEVEE"
 scene.eevee.taa_render_samples=16
 scene.render.resolution_x=540 if vertical else 960
 scene.render.resolution_y=960 if vertical else 540
