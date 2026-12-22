@@ -118,7 +118,7 @@ def make_card(title, animal, vertical, path):
         d.text((x+3,y+3),line,font=title_font,fill="#31505A",stroke_width=3,stroke_fill="#31505A")
         d.text((x,y),line,font=title_font,fill="#FFFFFF",stroke_width=1,stroke_fill="#FFFFFF")
         y += 82 if vertical else 70
-    brand="MUNDO ANIMALITOS"
+    brand="LA JUNGLA DE LOS PEQUES"
     bb=d.textbbox((0,0),brand,font=small_font)
     d.text(((w-(bb[2]-bb[0]))//2,int(h*.93)),brand,font=small_font,fill="#28566B")
     img.save(path,quality=92)
@@ -158,7 +158,7 @@ def upload_video(youtube, path, title, description, publish_at):
         "snippet": {
             "title": title[:100],
             "description": description,
-            "tags": ["Mundo Animalitos","cuentos infantiles","animales","aprende jugando","contenido para niños"],
+            "tags": ["La Jungla de los Peques","cuentos infantiles","animales","aprende jugando","contenido para niños"],
             "categoryId": "15",
         },
         "status": {
@@ -202,9 +202,9 @@ def main():
             video=Path(tmp)/"video.mp4"
             make_3d_video(title,animal,scenes,video,vertical)
             desc = ("Cuento animado con personajes que hablan y viven una aventura. "
-                    "Contenido creado para niños. #MundoAnimalitos #Shorts" if vertical else
+                    "Contenido creado para niños. #LaJunglaDeLosPeques #Shorts" if vertical else
                     "Cuento infantil animado con diálogos, personajes y una enseñanza positiva. "
-                    "Contenido creado para niños. #MundoAnimalitos")
+                    "Contenido creado para niños. #LaJunglaDeLosPeques")
             upload_video(youtube,video,title,desc,publish_at.astimezone(ZoneInfo("UTC")))
 
 if __name__ == "__main__":
