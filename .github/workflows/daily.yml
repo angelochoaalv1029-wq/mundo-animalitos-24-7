@@ -2,6 +2,12 @@ name: Mundo Animalitos - producción diaria
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Probar render sin subir videos a YouTube"
+        required: true
+        type: boolean
+        default: true
   schedule:
     # 09:00 en Chihuahua (UTC-6)
     - cron: "0 15 * * *"
@@ -25,10 +31,12 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Instalar FFmpeg
+      - name: Instalar FFmpeg y Blender
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg blender
+          blender --version
+          ffmpeg -version | head -n 1
       - name: Instalar dependencias
         run: pip install -r requirements.txt
       - name: Crear y programar videos
@@ -37,4 +45,13 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           TIME_ZONE: America/Chihuahua
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
         run: python src/main.py
+      - name: Guardar video de prueba
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jungla-prueba-render
+          path: output/prueba.mp4
+          if-no-files-found: error
+          retention-days: 3
