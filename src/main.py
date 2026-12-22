@@ -186,8 +186,18 @@ def main():
         print("No hay un horario futuro suficiente para el video largo; se omitirá hoy.")
     if not items:
         raise RuntimeError("No quedan horarios futuros para programar. Ejecuta el flujo más temprano.")
-    youtube = youtube_client()
+    dry_run = os.getenv("DRY_RUN", "false").lower() == "true"
+    if dry_run:
+        items = items[:1]
+        print("MODO PRUEBA: se renderizará un solo Short y NO se conectará ni publicará en YouTube.")
+    else:
+        youtube = youtube_client()
     for idx, (title,scenes,animal,vertical,publish_at) in enumerate(items,1):
+        if dry_run:
+            video = OUT / "prueba.mp4"
+            make_3d_video(title,animal,scenes,video,vertical)
+            print(f"PRUEBA CORRECTA: {video} | {video.stat().st_size} bytes | {title}")
+            continue
         with tempfile.TemporaryDirectory() as tmp:
             video=Path(tmp)/"video.mp4"
             make_3d_video(title,animal,scenes,video,vertical)
