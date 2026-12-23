@@ -97,7 +97,12 @@ bpy.ops.object.light_add(type="AREA", location=(-4,-6,8))
 light=bpy.context.object; light.data.energy=950; light.data.shape="DISK"; light.data.size=7
 light.rotation_euler=(math.radians(25),0,math.radians(-25))
 
-scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 0, 0) else "BLENDER_EEVEE"
+if bpy.app.version >= (5, 0, 0):
+    scene.render.engine = "BLENDER_EEVEE"
+elif bpy.app.version >= (4, 0, 0):
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+else:
+    scene.render.engine = "BLENDER_EEVEE"
 if hasattr(scene, "eevee"):
     scene.eevee.taa_render_samples = 16
 scene.render.resolution_x=540 if vertical else 960
