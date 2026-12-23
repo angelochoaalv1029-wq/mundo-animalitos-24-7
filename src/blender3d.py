@@ -55,11 +55,18 @@ def make_3d_video(title, protagonist, scenes, output, vertical):
             )
             if result.returncode:
                 raise RuntimeError("Blender no pudo renderizar la escena: " + result.stdout[-3000:] + result.stderr[-3000:])
-            candidates = sorted(tmp.glob("scene*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
-            if not candidates:
+            frames_found = sorted(tmp.glob("frame_*.png"))
+            if not frames_found:
                 generated = [p.name for p in tmp.iterdir()]
-                raise RuntimeError(f"Blender terminó sin crear MP4. Archivos encontrados: {generated}")
-            silent = candidates[0]
+                raise RuntimeError("Blender no generó fotogramas PNG. Salida: " +
+                                   result.stdout[-2500:] + result.stderr[-2500:] +
+                                   " | Archivos: " + str(generated))
+            silent = tmp / f"silent_{i:02d}.mp4"
+            _run(["ffmpeg", "-y", "-framerate", "12", "-start_number", "1",
+                  "-i", str(tmp / "frame_%04d.png"), "-c:v", "libx264",
+                  "-preset", "veryfast", "-pix_fmt", "yuv420p", str(silent)])
+            for frame in frames_found:
+                frame.unlink(missing_ok=True)
             _run(["ffprobe", "-v", "error", "-select_streams", "v:0",
                   "-show_entries", "stream=codec_name,width,height", "-of", "json", str(silent)])
             clip = tmp / f"clip_{i:02d}.mp4"
