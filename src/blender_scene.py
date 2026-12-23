@@ -105,10 +105,11 @@ scene.render.resolution_y=960 if vertical else 540
 scene.render.resolution_percentage=100
 scene.render.fps=12
 scene.frame_start=1; scene.frame_end=frames
-scene.render.image_settings.file_format="FFMPEG"
-scene.render.ffmpeg.format="MPEG4"; scene.render.ffmpeg.codec="H264"
-scene.render.ffmpeg.constant_rate_factor="MEDIUM"
-scene.render.filepath = str(outdir / "scene.mp4")
+# Renderizar secuencia PNG: evita diferencias entre builds de Blender sin FFmpeg.
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.use_file_extension = True
+scene.render.filepath = str(outdir / "frame_")
 scene.world.color=(0.32,0.32,0.32)
 # Movimiento suave: caminar y rebotar; boca se anima al hablar
 for f in (1, max(2,frames//2), frames):
