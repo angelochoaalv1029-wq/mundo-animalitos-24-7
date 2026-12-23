@@ -36,7 +36,7 @@ jobs:
       - name: Instalar FFmpeg y Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg blender
+          sudo apt-get install -y ffmpeg blender libegl1 libgl1 libgles2 libx11-6 libxrender1 libxi6
           blender --version
           ffmpeg -version | head -n 1
       - name: Instalar dependencias
