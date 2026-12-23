@@ -173,12 +173,22 @@ def upload_video(youtube, path, title, description, publish_at):
 
 def main():
     OUT.mkdir(exist_ok=True)
+    dry_run = os.getenv("DRY_RUN", "false").lower() == "true"
+    shorts, long_video = make_scripts()
+    if dry_run:
+        # La prueba de render no depende de la hora ni de los horarios de publicación.
+        title, scenes, animal = shorts[0]
+        print("MODO PRUEBA: se renderizará un Short sin conectarse ni publicar en YouTube.")
+        video = OUT / "prueba.mp4"
+        make_3d_video(title + " #Shorts", animal, scenes, video, True)
+        print(f"PRUEBA CORRECTA: {video} | {video.stat().st_size} bytes | {title}")
+        return
+
     now = datetime.now(TZ)
     slots = [now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in SLOTS]
     slots = [t for t in slots if t > now + timedelta(minutes=20)]
     if len(slots) < 4:
         print("Aviso: la ejecución comenzó tarde; se programarán solo los horarios que aún permitan 20 minutos de anticipación.")
-    shorts, long_video = make_scripts()
     items = [(s[0] + " #Shorts",s[1],s[2],True,slot) for s,slot in zip(shorts,slots[:3])]
     if len(slots) >= 4:
         items.append((long_video[0],long_video[1],long_video[2],False,slots[3]))
@@ -186,18 +196,8 @@ def main():
         print("No hay un horario futuro suficiente para el video largo; se omitirá hoy.")
     if not items:
         raise RuntimeError("No quedan horarios futuros para programar. Ejecuta el flujo más temprano.")
-    dry_run = os.getenv("DRY_RUN", "false").lower() == "true"
-    if dry_run:
-        items = items[:1]
-        print("MODO PRUEBA: se renderizará un solo Short y NO se conectará ni publicará en YouTube.")
-    else:
-        youtube = youtube_client()
+    youtube = youtube_client()
     for idx, (title,scenes,animal,vertical,publish_at) in enumerate(items,1):
-        if dry_run:
-            video = OUT / "prueba.mp4"
-            make_3d_video(title,animal,scenes,video,vertical)
-            print(f"PRUEBA CORRECTA: {video} | {video.stat().st_size} bytes | {title}")
-            continue
         with tempfile.TemporaryDirectory() as tmp:
             video=Path(tmp)/"video.mp4"
             make_3d_video(title,animal,scenes,video,vertical)
