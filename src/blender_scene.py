@@ -132,11 +132,9 @@ for f in (1, max(2,frames//2), frames):
     mouth.keyframe_insert(data_path="location",frame=f)
     for arm in arms:
         arm.keyframe_insert(data_path="location",frame=f); arm.keyframe_insert(data_path="rotation_euler",frame=f)
-# Interpolación suave
-for obj in (body,head,mouth,*arms):
-    if obj.animation_data:
-        for fc in obj.animation_data.action.fcurves:
-            for key in fc.keyframe_points: key.interpolation="BEZIER"
+# Blender 5.x usa Actions/slots y ya no expone action.fcurves
+# de la forma antigua. La interpolación por defecto es suficiente para
+# mantener el movimiento; no acceder a la API eliminada.
 scene.render.image_settings.color_mode="RGB"
 bpy.ops.render.render(animation=True)
 # Blender/FFmpeg puede añadir sufijos de fotogramas según la versión.
