@@ -10,9 +10,7 @@ on:
         required: true
         type: boolean
         default: true
-  schedule:
-    # 09:00 en Chihuahua (UTC-6)
-    - cron: "0 15 * * *"
+  # schedule eliminado temporalmente: no publicar hasta validar calidad.
 
 permissions:
   contents: read
