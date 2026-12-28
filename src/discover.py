@@ -44,32 +44,54 @@ def font(size, bold=False):
 
 def commons_images(query, limit=5):
     api = "https://commons.wikimedia.org/w/api.php"
-    params = {"action":"query","format":"json","generator":"search","gsrsearch":"filetype:bitmap " + query,
-              "gsrnamespace":6,"gsrlimit":limit*3,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1800}
-    data = requests.get(api, params=params, headers=HEADERS, timeout=30).json()
-    pages = list(data.get("query",{}).get("pages",{}).values())
-    random.shuffle(pages)
-    results=[]
-    for p in pages:
-        info=(p.get("imageinfo") or [{}])[0]
-        meta=info.get("extmetadata",{})
-        license_name=meta.get("LicenseShortName",{}).get("value","")
-        allowed=("CC0","Public domain","CC BY","CC BY-SA")
-        lic=license_name.lower().strip()
-        if not (lic.startswith("cc0") or lic.startswith("public domain") or lic.startswith("cc by ") or lic.startswith("cc by-sa ")):
-            continue
-        url=info.get("thumburl") or info.get("url")
-        if not url: continue
+    terms = [query, " ".join(query.split()[:2]), query.split()[0]]
+    results = []
+    seen = set()
+    for term in terms:
+        params = {"action":"query","format":"json","formatversion":2,"generator":"search",
+                  "gsrsearch":term,"gsrnamespace":6,"gsrlimit":40,"prop":"imageinfo",
+                  "iiprop":"url|extmetadata","iiurlwidth":1800}
         try:
-            r=requests.get(url,headers=HEADERS,timeout=40); r.raise_for_status()
-            if len(r.content)<15000: continue
-            results.append((Image.open(__import__("io").BytesIO(r.content)).convert("RGB"), p.get("title","Wikimedia Commons"),
-                            license_name, info.get("descriptionurl","")))
-            if len(results)>=limit: break
-        except Exception as e:
-            print("Imagen omitida:",str(e)[:160])
+            data = requests.get(api, params=params, headers=HEADERS, timeout=35).json()
+        except Exception as exc:
+            print("Wikimedia API error:", str(exc)[:200])
+            continue
+        pages = data.get("query",{}).get("pages",[])
+        if isinstance(pages, dict): pages = list(pages.values())
+        random.shuffle(pages)
+        for page in pages:
+            info=(page.get("imageinfo") or [{}])[0]
+            meta=info.get("extmetadata",{})
+            short=meta.get("LicenseShortName",{}).get("value","")
+            lic_url=meta.get("LicenseUrl",{}).get("value","")
+            import re, html
+            license_name=html.unescape(re.sub(r"<[^>]+>","",str(short))).strip()
+            lower=(license_name+" "+lic_url).lower()
+            allowed=("public domain" in lower or "cc0" in lower or
+                     "creativecommons.org/licenses/by/" in lower or
+                     "creativecommons.org/licenses/by-sa/" in lower or
+                     "creative commons attribution" in lower or
+                     "creative commons cc0" in lower)
+            if not allowed:
+                continue
+            page_title=page.get("title","Wikimedia Commons")
+            if page_title in seen: continue
+            url=info.get("thumburl") or info.get("url")
+            if not url: continue
+            try:
+                response=requests.get(url,headers=HEADERS,timeout=40)
+                response.raise_for_status()
+                if len(response.content)<12000: continue
+                photo=Image.open(__import__("io").BytesIO(response.content)).convert("RGB")
+                results.append((photo,page_title,license_name or "Public domain / Creative Commons",info.get("descriptionurl","")))
+                seen.add(page_title)
+                if len(results)>=limit: return results
+            except Exception as exc:
+                print("Imagen omitida:",str(exc)[:160])
+        if results:
+            break
     if not results:
-        raise RuntimeError("Wikimedia Commons no devolvió imágenes reutilizables para: "+query)
+        raise RuntimeError("Wikimedia Commons no devolvió imágenes con licencia verificable para: "+query)
     return results
 
 def make_slide(photo, headline, caption, path, index, total):
