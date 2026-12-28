@@ -79,8 +79,9 @@ def make_slide(photo, headline, caption, path, index, total):
         nh=int(iw/target); top=max(0,(ih-nh)//2); photo=photo.crop((0,top,iw,top+nh))
     photo=photo.resize((W,H),Image.Resampling.LANCZOS)
     overlay=Image.new("RGBA",(W,H),(0,0,0,0)); od=ImageDraw.Draw(overlay)
-    for y in range(780,H):
-        alpha=int(205*(y-780)/(H-780))
+    fade_start=int(H*.52)
+    for y in range(fade_start,H):
+        alpha=int(205*(y-fade_start)/(H-fade_start))
         od.line((0,y,W,y),fill=(0,0,0,alpha))
     photo=Image.alpha_composite(photo.convert("RGBA"),overlay)
     d=ImageDraw.Draw(photo)
@@ -96,9 +97,9 @@ def make_slide(photo, headline, caption, path, index, total):
             if line: lines.append(line)
             line=word
     if line: lines.append(line)
-    y=1190 if len(lines)<=3 else 1110
+    y=int(H*(.62 if len(lines)<=3 else .57))
     for ln in lines[:5]:
-        d.text((65,y),ln,font=f,fill="white",stroke_width=2,stroke_fill=(0,0,0,180)); y+=76
+        d.text((65,y),ln,font=f,fill="white",stroke_width=2,stroke_fill=(0,0,0,180)); y+=int(H*.065)
     d.text((65,1780),f"DESCUBRIMIENTOS  •  {index}/{total}",font=font(28,True),fill=(240,240,240))
     photo.convert("RGB").save(path,quality=94)
 
@@ -149,7 +150,21 @@ def upload(youtube,path,title,description,tags,publish_at):
 def main():
     OUT.mkdir(exist_ok=True)
     dry=os.getenv("DRY_RUN","false").lower()=="true"
+    publish_now=os.getenv("PUBLISH_NOW","false").lower()=="true"
     day=datetime.now(TZ).timetuple().tm_yday
+    if publish_now:
+        fact=FACTS[0]
+        youtube=yt_client()
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"short-descubrimiento.mp4"
+            credits=make_video(fact,True,path)
+            description=(" ".join(c for c,q in fact["scenes"])+ "\n\nFuente informativa: "+fact["source"]+
+                         "\n\nCréditos de imágenes (Wikimedia Commons):\n"+"\n".join(credits)+
+                         "\n\nContenido divulgativo. Fotografías con licencias indicadas y atribución.")
+            upload(youtube,path,"¿Sabías que los pulpos tienen tres corazones? 🐙 #Shorts",description,
+                   ["sabias que","curiosidades","pulpos","animales","naturaleza","ciencia","shorts"],None)
+        print("SHORT PUBLICADO EN YOUTUBE.")
+        return
     shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
     long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]
     long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
