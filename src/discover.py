@@ -49,10 +49,14 @@ def commons_images(query, limit=5):
     import re, html, time
     for term in terms:
         try:
-            search = requests.get(api, params={"action":"query","format":"json","formatversion":2,"list":"search","srnamespace":6,"srlimit":30,"srsearch":term}, headers=HEADERS, timeout=35)
-            search.raise_for_status()
-            hits = search.json().get("query",{}).get("search",[])
-            titles = [h.get("title") for h in hits if h.get("title")]
+            titles = []
+            for offset in (0, 50, 100):
+                search = requests.get(api, params={"action":"query","format":"json","formatversion":2,"list":"search","srnamespace":6,"srlimit":50,"sroffset":offset,"srsearch":term}, headers=HEADERS, timeout=35)
+                search.raise_for_status()
+                hits = search.json().get("query",{}).get("search",[])
+                titles.extend(h.get("title") for h in hits if h.get("title"))
+                if len(hits) < 50:
+                    break
             for start in range(0, len(titles), 20):
                 batch = titles[start:start+20]
                 response = requests.get(api, params={"action":"query","format":"json","formatversion":2,"titles":"|".join(batch),"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1000}, headers=HEADERS, timeout=35)
