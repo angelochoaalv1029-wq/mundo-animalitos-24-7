@@ -52,7 +52,8 @@ def commons_images(query, limit=5):
         meta=info.get("extmetadata",{})
         license_name=meta.get("LicenseShortName",{}).get("value","")
         allowed=("CC0","Public domain","CC BY","CC BY-SA")
-        lic=license_name.lower().strip()\n        if not (lic.startswith("cc0") or lic.startswith("public domain") or lic.startswith("cc by ") or lic.startswith("cc by-sa ")):
+        lic=license_name.lower().strip()
+        if not (lic.startswith("cc0") or lic.startswith("public domain") or lic.startswith("cc by ") or lic.startswith("cc by-sa ")):
             continue
         url=info.get("thumburl") or info.get("url")
         if not url: continue
@@ -150,7 +151,8 @@ def main():
     dry=os.getenv("DRY_RUN","false").lower()=="true"
     day=datetime.now(TZ).timetuple().tm_yday
     shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
-    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]\n    long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],\n               "source":" | ".join(item["source"] for item in long_set)}
+    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]\n    long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
+               "source":" | ".join(item["source"] for item in long_set)}
     now=datetime.now(TZ)
     slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(10,0),(13,0),(16,0),(18,0)]]
     slots=[s for s in slots if s>now+timedelta(minutes=25)]
