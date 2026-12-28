@@ -151,7 +151,8 @@ def main():
     dry=os.getenv("DRY_RUN","false").lower()=="true"
     day=datetime.now(TZ).timetuple().tm_yday
     shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
-    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]\n    long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
+    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]
+    long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
                "source":" | ".join(item["source"] for item in long_set)}
     now=datetime.now(TZ)
     slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(10,0),(13,0),(16,0),(18,0)]]
