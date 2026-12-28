@@ -77,7 +77,6 @@ def commons_images(query, limit=5):
                      "creative commons attribution" in lower or
                      "creativecommonsattribution" in short_norm or
                      "attribution" in lower and ("sharealike" in lower or "by" in lower) or
-                     bool(re.search(r"\\bcc\\s*by(?:-sa)?(?:\\s|$)", license_name.lower())) or
                      "ccby" in short_norm or "ccbysa" in short_norm)
             if not allowed:
                 continue
