@@ -154,33 +154,35 @@ def main():
     dry=os.getenv("DRY_RUN","false").lower()=="true"
     publish_now=os.getenv("PUBLISH_NOW","false").lower()=="true"
     day=datetime.now(TZ).timetuple().tm_yday
+    shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
+    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]
+    long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
+               "source":" | ".join(item["source"] for item in long_set)}
+    if dry:
+        fact=FACTS[0]
+        path=OUT/"muestra-descubrimientos.mp4"
+        credits=make_video(fact,True,path)
+        (OUT/"atribuciones.txt").write_text("\\n".join(credits),encoding="utf-8")
+        print("PRUEBA LISTA",path,"bytes=",path.stat().st_size)
+        return
     if publish_now:
         fact=FACTS[0]
         youtube=yt_client()
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"short-descubrimiento.mp4"
             credits=make_video(fact,True,path)
-            description=(" ".join(c for c,q in fact["scenes"])+ "\n\nFuente informativa: "+fact["source"]+
-                         "\n\nCréditos de imágenes (Wikimedia Commons):\n"+"\n".join(credits)+
-                         "\n\nContenido divulgativo. Fotografías con licencias indicadas y atribución.")
+            description=(" ".join(c for c,q in fact["scenes"])+ "\\n\\nFuente informativa: "+fact["source"]+
+                         "\\n\\nCréditos de imágenes (Wikimedia Commons):\\n"+"\\n".join(credits)+
+                         "\\n\\nContenido divulgativo. Fotografías con licencias indicadas y atribución.")
             upload(youtube,path,"¿Sabías que los pulpos tienen tres corazones? 🐙 #Shorts",description,
                    ["sabias que","curiosidades","pulpos","animales","naturaleza","ciencia","shorts"],None)
         print("SHORT PUBLICADO EN YOUTUBE.")
         return
-    shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
-    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]
-    long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
-               "source":" | ".join(item["source"] for item in long_set)}
     now=datetime.now(TZ)
     slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(10,0),(13,0),(16,0),(18,0)]]
     slots=[s for s in slots if s>now+timedelta(minutes=25)]
-    if dry:
-        fact=shorts[0]; path=OUT/"muestra-descubrimientos.mp4"
-        credits=make_video(fact,True,path)
-        (OUT/"atribuciones.txt").write_text("\n".join(credits),encoding="utf-8")
-        print("PRUEBA LISTA",path,"bytes=",path.stat().st_size)
-        return
-    if len(slots)<4: raise RuntimeError("Ejecución fuera de horario: se necesitan cuatro horarios futuros.")
+    if len(slots)<4:
+        raise RuntimeError("Ejecución fuera de horario: se necesitan cuatro horarios futuros.")
     youtube=yt_client()
     items=[(f'{f["hook"]} #Shorts',f,True,slots[i]) for i,f in enumerate(shorts)]
     items.append((long_fact["title"]+" | Datos que te sorprenderán",long_fact,False,slots[3]))
@@ -188,9 +190,9 @@ def main():
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"video.mp4"
             credits=make_video(fact,vertical,path)
-            description=(" ".join(c for c,q in fact["scenes"])+ "\n\nFuente informativa: "+fact["source"]+
-                         "\n\nCréditos de imágenes (Wikimedia Commons):\n"+"\n".join(credits)+
-                         "\n\nContenido divulgativo. Se indican fuentes y atribuciones de los materiales visuales.")
+            description=(" ".join(c for c,q in fact["scenes"])+ "\\n\\nFuente informativa: "+fact["source"]+
+                         "\\n\\nCréditos de imágenes (Wikimedia Commons):\\n"+"\\n".join(credits)+
+                         "\\n\\nContenido divulgativo. Se indican fuentes y atribuciones de los materiales visuales.")
             tags=["sabias que","curiosidades","descubrimientos","datos interesantes","ciencia","historia","naturaleza","espacio","educacion"]
             upload(youtube,path,title,description,tags,slot)
     print("Producción diaria terminada.")
