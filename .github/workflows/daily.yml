@@ -1,8 +1,11 @@
-name: Mundo Animalitos - producción diaria
+name: Descubrimientos - producción diaria
 
 on:
   push:
     branches: [main]
+  schedule:
+    # 08:00 America/Chihuahua (UTC-6). Publica en los horarios locales 10, 13, 16 y 18.
+    - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -10,19 +13,18 @@ on:
         required: true
         type: boolean
         default: true
-  # schedule eliminado temporalmente: no publicar hasta validar calidad.
 
 permissions:
   contents: read
 
 concurrency:
-  group: mundo-animalitos-daily
+  group: descubrimientos-daily
   cancel-in-progress: false
 
 jobs:
   produce-and-schedule:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
@@ -31,27 +33,28 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Instalar FFmpeg y Blender
+      - name: Instalar FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg blender libegl1 libgl1 libgles2 libx11-6 libxrender1 libxi6
-          blender --version
+          sudo apt-get install -y ffmpeg
           ffmpeg -version | head -n 1
       - name: Instalar dependencias
         run: pip install -r requirements.txt
-      - name: Crear y programar videos
+      - name: Crear y programar videos de descubrimientos
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           TIME_ZONE: America/Chihuahua
-          DRY_RUN: ${{ github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.dry_run) }}
-        run: python src/main.py
+          DRY_RUN: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: python src/discover.py
       - name: Guardar video de prueba
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: actions/upload-artifact@v4
         with:
-          name: jungla-prueba-render
-          path: output/prueba.mp4
+          name: muestra-descubrimientos
+          path: |
+            output/muestra-descubrimientos.mp4
+            output/atribuciones.txt
           if-no-files-found: error
           retention-days: 3
