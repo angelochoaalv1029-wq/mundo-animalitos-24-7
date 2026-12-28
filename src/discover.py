@@ -45,57 +45,44 @@ def font(size, bold=False):
 def commons_images(query, limit=5):
     api = "https://commons.wikimedia.org/w/api.php"
     terms = [query, " ".join(query.split()[:2]), query.split()[0]]
-    results = []
-    seen = set()
+    results, seen = [], set()
+    import re, html
     for term in terms:
-        params = {"action":"query","format":"json","formatversion":2,"generator":"search",
-                  "gsrsearch":term,"gsrnamespace":6,"gsrlimit":40,"prop":"imageinfo",
-                  "iiprop":"url|extmetadata","iiurlwidth":1800}
         try:
-            data = requests.get(api, params=params, headers=HEADERS, timeout=35).json()
-        except Exception as exc:
-            print("Wikimedia API error:", str(exc)[:200])
-            continue
-        pages = data.get("query",{}).get("pages",[])
-        if isinstance(pages, dict): pages = list(pages.values())
-        random.shuffle(pages)
-        for page in pages:
-            info=(page.get("imageinfo") or [{}])[0]
-            meta=info.get("extmetadata",{})
-            short=meta.get("LicenseShortName",{}).get("value","")
-            lic_url=meta.get("LicenseUrl",{}).get("value","")
-            import re, html
-            license_name=html.unescape(re.sub(r"<[^>]+>","",str(short))).strip()
-            lower=(license_name+" "+str(lic_url)).lower().replace("_","-")
-            # Commons suele devolver etiquetas abreviadas como "CC BY-SA 4.0"
-            # y "Attribution-ShareAlike 4.0 International", no siempre la URL.
-            short_norm=re.sub(r"[^a-z0-9]+","",license_name.lower())
-            allowed=("public domain" in lower or "publicdomain" in short_norm or
-                     "cc0" in lower or "cc0" in short_norm or
-                     "creativecommons.org/licenses/by/" in lower or
-                     "creativecommons.org/licenses/by-sa/" in lower or
-                     "creative commons attribution" in lower or
-                     "creativecommonsattribution" in short_norm or
-                     "attribution" in lower and ("sharealike" in lower or "by" in lower) or
-                     "ccby" in short_norm or "ccbysa" in short_norm)
-            if not allowed:
-                continue
-            page_title=page.get("title","Wikimedia Commons")
-            if page_title in seen: continue
-            url=info.get("thumburl") or info.get("url")
-            if not url: continue
-            try:
-                response=requests.get(url,headers=HEADERS,timeout=40)
+            search = requests.get(api, params={"action":"query","format":"json","formatversion":2,"list":"search","srnamespace":6,"srlimit":50,"srsearch":term}, headers=HEADERS, timeout=35)
+            search.raise_for_status()
+            hits = search.json().get("query",{}).get("search",[])
+            titles = [h.get("title") for h in hits if h.get("title")]
+            for start in range(0, len(titles), 20):
+                batch = titles[start:start+20]
+                response = requests.get(api, params={"action":"query","format":"json","formatversion":2,"titles":"|".join(batch),"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1800}, headers=HEADERS, timeout=35)
                 response.raise_for_status()
-                if len(response.content)<12000: continue
-                photo=Image.open(__import__("io").BytesIO(response.content)).convert("RGB")
-                results.append((photo,page_title,license_name or "Public domain / Creative Commons",info.get("descriptionurl","")))
-                seen.add(page_title)
-                if len(results)>=limit: return results
-            except Exception as exc:
-                print("Imagen omitida:",str(exc)[:160])
-        if results:
-            break
+                for page in response.json().get("query",{}).get("pages",[]):
+                    info=(page.get("imageinfo") or [{}])[0]
+                    meta=info.get("extmetadata",{})
+                    short=meta.get("LicenseShortName",{}).get("value","")
+                    lic_url=meta.get("LicenseUrl",{}).get("value","")
+                    license_name=html.unescape(re.sub(r"<[^>]+>","",str(short))).strip()
+                    lower=(license_name+" "+str(lic_url)).lower().replace("_","-")
+                    norm=re.sub(r"[^a-z0-9]+","",license_name.lower())
+                    allowed=("public domain" in lower or "publicdomain" in norm or "cc0" in lower or "cc0" in norm or "creativecommons.org/licenses/by/" in lower or "creativecommons.org/licenses/by-sa/" in lower or "creative commons attribution" in lower or "ccby" in norm or "ccbysa" in norm or ("attribution" in lower and "sharealike" in lower))
+                    if not allowed: continue
+                    title=page.get("title","Wikimedia Commons")
+                    if title in seen: continue
+                    image_url=info.get("thumburl") or info.get("url")
+                    if not image_url: continue
+                    try:
+                        image_response=requests.get(image_url,headers=HEADERS,timeout=40)
+                        image_response.raise_for_status()
+                        if len(image_response.content)<12000: continue
+                        photo=Image.open(__import__("io").BytesIO(image_response.content)).convert("RGB")
+                        results.append((photo,title,license_name or "Public domain / Creative Commons",info.get("descriptionurl","")))
+                        seen.add(title)
+                        if len(results)>=limit: return results
+                    except Exception as exc:
+                        print("Imagen omitida:",str(exc)[:160])
+        except Exception as exc:
+            print("Búsqueda Wikimedia omitida:",term,str(exc)[:200])
     if not results:
         raise RuntimeError("Wikimedia Commons no devolvió imágenes con licencia verificable para: "+query)
     return results
