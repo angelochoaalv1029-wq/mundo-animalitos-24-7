@@ -153,7 +153,7 @@ def make_video(fact, vertical, output, day_offset=0):
             render_slide(slide,audio,clip); clips.append(clip)
         listing=tmp/"concat.txt"
         listing.write_text("".join("file '"+str(p)+"'\n" for p in clips),encoding="utf-8")
-        subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(listing),"-c","copy","-movflags","+faststart",str(output)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        subprocess.run([FFMPEG,"-y","-f","concat","-safe","0","-i",str(listing),"-c","copy","-movflags","+faststart",str(output)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     return credits
 
 def yt_client():
