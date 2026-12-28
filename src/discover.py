@@ -152,10 +152,17 @@ def render_slide(image,audio,out):
 def make_video(fact, vertical, output, day_offset=0):
     scenes=fact["scenes"][:4] if vertical else fact["scenes"][:12]
     with tempfile.TemporaryDirectory() as td:
-        tmp=Path(td); clips=[]; credits=[]
+        tmp=Path(td); clips=[]; credits=[]; last_asset=None
         for i,(caption,query) in enumerate(scenes,1):
-            images=commons_images(query,limit=1)
-            photo,title,lic,url=images[0]
+            try:
+                images=commons_images(query,limit=1)
+                photo,title,lic,url=images[0]
+                last_asset=(photo.copy(),title,lic,url)
+            except Exception as exc:
+                if last_asset is None:
+                    raise
+                print("Usando imagen licenciada anterior como respaldo para:",query,str(exc)[:120])
+                photo,title,lic,url=last_asset[0].copy(),last_asset[1],last_asset[2],last_asset[3]
             credits.append(f"{title} ({lic}): {url}")
             slide=tmp/f"slide_{i}.jpg"; audio=tmp/f"audio_{i}.mp3"; clip=tmp/f"clip_{i}.mp4"
             make_slide(photo,fact["title"],caption,slide,i,len(scenes))
