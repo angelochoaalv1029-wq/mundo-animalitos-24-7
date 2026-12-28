@@ -46,16 +46,16 @@ def commons_images(query, limit=5):
     api = "https://commons.wikimedia.org/w/api.php"
     terms = [query, " ".join(query.split()[:2]), query.split()[0]]
     results, seen = [], set()
-    import re, html
+    import re, html, time
     for term in terms:
         try:
-            search = requests.get(api, params={"action":"query","format":"json","formatversion":2,"list":"search","srnamespace":6,"srlimit":50,"srsearch":term}, headers=HEADERS, timeout=35)
+            search = requests.get(api, params={"action":"query","format":"json","formatversion":2,"list":"search","srnamespace":6,"srlimit":30,"srsearch":term}, headers=HEADERS, timeout=35)
             search.raise_for_status()
             hits = search.json().get("query",{}).get("search",[])
             titles = [h.get("title") for h in hits if h.get("title")]
             for start in range(0, len(titles), 20):
                 batch = titles[start:start+20]
-                response = requests.get(api, params={"action":"query","format":"json","formatversion":2,"titles":"|".join(batch),"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1800}, headers=HEADERS, timeout=35)
+                response = requests.get(api, params={"action":"query","format":"json","formatversion":2,"titles":"|".join(batch),"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1000}, headers=HEADERS, timeout=35)
                 response.raise_for_status()
                 for page in response.json().get("query",{}).get("pages",[]):
                     info=(page.get("imageinfo") or [{}])[0]
@@ -72,13 +72,26 @@ def commons_images(query, limit=5):
                     image_url=info.get("thumburl") or info.get("url")
                     if not image_url: continue
                     try:
-                        image_response=requests.get(image_url,headers=HEADERS,timeout=40)
-                        image_response.raise_for_status()
+                        image_response=None
+                        for attempt in range(4):
+                            try:
+                                image_response=requests.get(image_url,headers=HEADERS,timeout=45)
+                                if image_response.status_code == 429:
+                                    time.sleep(3 * (attempt + 1))
+                                    continue
+                                image_response.raise_for_status()
+                                break
+                            except requests.RequestException:
+                                if attempt == 3: raise
+                                time.sleep(2 * (attempt + 1))
+                        if image_response is None or image_response.status_code == 429:
+                            continue
                         if len(image_response.content)<12000: continue
                         photo=Image.open(__import__("io").BytesIO(image_response.content)).convert("RGB")
                         results.append((photo,title,license_name or "Public domain / Creative Commons",info.get("descriptionurl","")))
                         seen.add(title)
                         if len(results)>=limit: return results
+                        time.sleep(1.5)
                     except Exception as exc:
                         print("Imagen omitida:",str(exc)[:160])
         except Exception as exc:
