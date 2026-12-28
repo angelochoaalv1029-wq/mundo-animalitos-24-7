@@ -52,7 +52,7 @@ jobs:
           python -m py_compile src/discover.py
           python src/discover.py
       - name: Guardar video de prueba
-        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         uses: actions/upload-artifact@v4
         with:
           name: muestra-descubrimientos
