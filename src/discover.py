@@ -66,12 +66,19 @@ def commons_images(query, limit=5):
             lic_url=meta.get("LicenseUrl",{}).get("value","")
             import re, html
             license_name=html.unescape(re.sub(r"<[^>]+>","",str(short))).strip()
-            lower=(license_name+" "+lic_url).lower()
-            allowed=("public domain" in lower or "cc0" in lower or
+            lower=(license_name+" "+str(lic_url)).lower().replace("_","-")
+            # Commons suele devolver etiquetas abreviadas como "CC BY-SA 4.0"
+            # y "Attribution-ShareAlike 4.0 International", no siempre la URL.
+            short_norm=re.sub(r"[^a-z0-9]+","",license_name.lower())
+            allowed=("public domain" in lower or "publicdomain" in short_norm or
+                     "cc0" in lower or "cc0" in short_norm or
                      "creativecommons.org/licenses/by/" in lower or
                      "creativecommons.org/licenses/by-sa/" in lower or
                      "creative commons attribution" in lower or
-                     "creative commons cc0" in lower)
+                     "creativecommonsattribution" in short_norm or
+                     "attribution" in lower and ("sharealike" in lower or "by" in lower) or
+                     bool(re.search(r"\\bcc\\s*by(?:-sa)?(?:\\s|$)", license_name.lower())) or
+                     "ccby" in short_norm or "ccbysa" in short_norm)
             if not allowed:
                 continue
             page_title=page.get("title","Wikimedia Commons")
