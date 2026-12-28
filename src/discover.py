@@ -1,0 +1,180 @@
+import asyncio, os, random, subprocess, tempfile, textwrap
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from urllib.parse import quote
+
+import requests
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+import edge_tts
+from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "output"
+TZ = ZoneInfo("America/Chihuahua")
+VOICE = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
+W, H = 1080, 1920
+HEADERS = {"User-Agent": "SabiasQueChannelBot/1.0 (educational video production)"}
+
+# Datos con fuentes editoriales de referencia. Se rota por día para evitar repetir.
+FACTS = [
+ {"title":"Los pulpos tienen tres corazones","hook":"¿Sabías que un pulpo tiene TRES corazones?","scenes":[("Un corazón bombea sangre al cuerpo, mientras los otros dos la envían a las branquias.","octopus underwater close up"),("Su sangre es azul porque utiliza hemocianina, una molécula con cobre para transportar oxígeno.","octopus blue blood marine biology"),("Y cuando nada, el corazón principal deja de latir temporalmente. Por eso muchos pulpos prefieren desplazarse caminando por el fondo.","octopus walking ocean floor"),("Son animales increíblemente inteligentes: pueden resolver problemas y abrir recipientes.","octopus intelligence aquarium")],"source":"https://ocean.si.edu/ocean-life/invertebrates/octopuses"},
+ {"title":"La Antártida es el desierto más grande","hook":"El desierto más grande del mundo está congelado.","scenes":[("Aunque parece imposible, la Antártida es técnicamente un desierto: recibe poquísima precipitación.","Antarctica aerial ice landscape"),("Es el continente más frío, seco y ventoso del planeta.","Antarctica mountains blizzard"),("Casi toda su superficie está cubierta por hielo, que almacena la mayor parte del agua dulce de la Tierra.","Antarctica ice sheet glacier"),("Así que un desierto no siempre tiene que ser de arena: también puede ser un mundo de hielo.","Antarctica penguins landscape")],"source":"https://www.nationalgeographic.org/encyclopedia/antarctica/"},
+ {"title":"Un día en Venus dura más que su año","hook":"En Venus, un día dura más que un año entero.","scenes":[("Venus tarda aproximadamente 243 días terrestres en girar una vez sobre su eje.","planet Venus NASA surface"),("Pero completa una vuelta alrededor del Sol en unos 225 días terrestres.","Venus planet solar system"),("Eso significa que su rotación es más lenta que su viaje alrededor del Sol.","Venus space planet clouds"),("Además, gira en dirección contraria a la mayoría de los planetas del sistema solar.","Venus NASA planet full disk")],"source":"https://science.nasa.gov/venus/"},
+ {"title":"Los tiburones son más antiguos que los árboles","hook":"Los tiburones existían antes que los árboles.","scenes":[("Los antepasados de los tiburones aparecieron hace más de 400 millones de años.","ancient shark fossil museum"),("Los primeros árboles conocidos aparecieron mucho después, hace alrededor de  tree fossil ancient forest"),("Eso significa que los tiburones ya nadaban en los océanos antes de que existieran los grandes bosques.","shark swimming underwater"),("Han sobrevivido a enormes cambios del planeta durante cientos de millones de años.","shark ocean underwater")],"source":"https://www.nhm.ac.uk/discover/sharks.html"},
+ {"title":"La Luna se aleja de la Tierra","hook":"La Luna se está alejando de nosotros.","scenes":[("La Luna se aleja de la Tierra aproximadamente 3.8 centímetros cada año.","Moon Earth space NASA"),("Los científicos lo saben gracias a reflectores que dejaron las misiones Apolo en la superficie lunar.","Apollo lunar laser ranging reflector"),("Con láseres miden cuánto tarda la luz en viajar hasta la Luna y regresar.","laser lunar ranging observatory"),("Es un cambio pequeñísimo cada año, pero demuestra que nuestro sistema Tierra-Luna está en constante evolución.","Moon orbit Earth space")],"source":"https://science.nasa.gov/moon/"},
+ {"title":"Los árboles pueden comunicarse bajo tierra","hook":"Un bosque puede estar conectado bajo tus pies.","scenes":[("Las raíces de muchos árboles conviven con hongos llamados micorrizas.","mycorrhizal fungi tree roots soil"),("Estas asociaciones ayudan a las plantas a absorber nutrientes y agua del suelo.","fungal mycelium forest soil"),("Las redes de hongos pueden conectar raíces de distintas plantas, aunque la forma y alcance de esos intercambios siguen investigándose.","forest roots mycelium"),("El suelo de un bosque es mucho más complejo de lo que parece.","old growth forest aerial")],"source":"https://www.fs.usda.gov/wildflowers/ethnobotany/mycorrhizae.shtml"},
+ {"title":"Hay lagos que pueden explotar","hook":"Existen lagos capaces de liberar una nube mortal de gas.","scenes":[("En algunos lagos profundos de origen volcánico puede acumularse dióxido de carbono en el fondo.","Lake Nyos Cameroon aerial"),("Si el agua se mezcla repentinamente, el gas puede salir de golpe en una gran nube.","Lake Nyos Cameroon landscape"),("Este fenómeno se conoce como erupción límnica y es extremadamente raro.","Lake Kivu volcanic lake"),("Por eso algunos lagos de este tipo se monitorean cuidadosamente.","Lake Kivu monitoring")],"source":"https://www.usgs.gov/"},
+ {"title":"El espacio tiene un olor descrito por astronautas","hook":"Los astronautas dicen que el espacio tiene un olor peculiar.","scenes":[("Después de una caminata espacial, algunos astronautas describieron un olor en sus trajes al regresar a la estación.","astronaut spacewalk ISS"),("Lo compararon con metal caliente, pólvora o humo de soldadura.","International Space Station astronaut suit"),("No significa que puedan oler el vacío del espacio: describen residuos que quedan en el equipo al volver al interior.","ISS airlock astronaut"),("El espacio sigue sorprendiéndonos incluso por detalles inesperados.","Milky Way stars space")],"source":"https://www.nasa.gov/"},
+ {"title":"Las jirafas tienen la misma cantidad de vértebras que tú","hook":"El cuello de una jirafa tiene siete huesos, igual que el tuyo.","scenes":[("Aunque su cuello puede superar el metro y medio, una jirafa normalmente tiene siete vértebras cervicales.","giraffe long neck wildlife"),("En los humanos también son siete, pero las de la jirafa son muchísimo más largas.","giraffe skeleton vertebrae museum"),("Cada vértebra puede medir más de 25 centímetros.","giraffe close up neck"),("La naturaleza consigue resultados sorprendentes con estructuras parecidas.","giraffes savannah")],"source":"https://www.britannica.com/animal/giraffe"},
+ {"title":"Saturno flotaría en una bañera gigantesca","hook":"Saturno es tan poco denso que, en teoría, flotaría en agua.","scenes":[("La densidad media de Saturno es menor que la del agua.","Saturn planet rings NASA"),("Por eso suele decirse que podría flotar en una bañera gigantesca.","Saturn rings space illustration"),("Pero no existe una bañera lo bastante grande y el planeta no es una esfera sólida: es principalmente gas.","Saturn gas giant NASA"),("Es una comparación científica curiosa, no un experimento posible.","Saturn planet full view")],"source":"https://science.nasa.gov/saturn/"},
+ {"title":"Las abejas pueden reconocer rostros","hook":"Una abeja puede aprender a distinguir patrones parecidos a rostros.","scenes":[("Aunque su cerebro es diminuto, las abejas pueden aprender a reconocer patrones visuales complejos.","honey bee macro flower"),("En experimentos, algunas lograron distinguir imágenes de rostros humanos frente a otras imágenes.","bee vision scientific experiment"),("No reconocen caras como lo hacemos nosotros: aprenden combinaciones de formas y patrones.","honey bee compound eyes macro"),("Su pequeño cerebro es mucho más capaz de lo que imaginamos.","bees hive honeycomb")],"source":"https://www.nature.com/"},
+ {"title":"Un rayo es más caliente que la superficie del Sol","hook":"Un rayo puede calentar el aire más que la superficie del Sol.","scenes":[("El canal de un rayo puede alcanzar temperaturas cercanas a los 30 mil grados Celsius.","lightning bolt storm night"),("La superficie visible del Sol ronda los 5 mil 500 grados Celsius.","Sun surface NASA solar observatory"),("Ese calentamiento extremo hace que el aire se expanda rápidamente y produzca el trueno.","thunderstorm lightning clouds"),("La próxima vez que escuches un trueno, recuerda la energía brutal que hay detrás.","lightning storm landscape")],"source":"https://www.nssl.noaa.gov/education/svrwx101/lightning/"},
+]
+
+def font(size, bold=False):
+    p = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    return ImageFont.truetype(p, size) if Path(p).exists() else ImageFont.load_default()
+
+def commons_images(query, limit=5):
+    api = "https://commons.wikimedia.org/w/api.php"
+    params = {"action":"query","format":"json","generator":"search","gsrsearch":"filetype:bitmap " + query,
+              "gsrnamespace":6,"gsrlimit":limit*3,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":1800}
+    data = requests.get(api, params=params, headers=HEADERS, timeout=30).json()
+    pages = list(data.get("query",{}).get("pages",{}).values())
+    random.shuffle(pages)
+    results=[]
+    for p in pages:
+        info=(p.get("imageinfo") or [{}])[0]
+        meta=info.get("extmetadata",{})
+        license_name=meta.get("LicenseShortName",{}).get("value","")
+        allowed=("CC0","Public domain","CC BY","CC BY-SA")
+        if not any(x.lower() in license_name.lower() for x in allowed):
+            continue
+        url=info.get("thumburl") or info.get("url")
+        if not url: continue
+        try:
+            r=requests.get(url,headers=HEADERS,timeout=40); r.raise_for_status()
+            if len(r.content)<15000: continue
+            results.append((Image.open(__import__("io").BytesIO(r.content)).convert("RGB"), p.get("title","Wikimedia Commons"),
+                            license_name, info.get("descriptionurl","")))
+            if len(results)>=limit: break
+        except Exception as e:
+            print("Imagen omitida:",str(e)[:160])
+    if not results:
+        raise RuntimeError("Wikimedia Commons no devolvió imágenes reutilizables para: "+query)
+    return results
+
+def make_slide(photo, headline, caption, path, index, total):
+    photo=ImageEnhance.Color(photo).enhance(1.08)
+    # Recorte vertical cinematográfico con zona oscura para texto.
+    iw,ih=photo.size; target=W/H
+    if iw/ih>target:
+        nw=int(ih*target); left=(iw-nw)//2; photo=photo.crop((left,0,left+nw,ih))
+    else:
+        nh=int(iw/target); top=max(0,(ih-nh)//2); photo=photo.crop((0,top,iw,top+nh))
+    photo=photo.resize((W,H),Image.Resampling.LANCZOS)
+    overlay=Image.new("RGBA",(W,H),(0,0,0,0)); od=ImageDraw.Draw(overlay)
+    for y in range(780,H):
+        alpha=int(205*(y-780)/(H-780))
+        od.line((0,y,W,y),fill=(0,0,0,alpha))
+    photo=Image.alpha_composite(photo.convert("RGBA"),overlay)
+    d=ImageDraw.Draw(photo)
+    # Etiqueta superior
+    d.rounded_rectangle((60,90,510,175),radius=32,fill=(0,0,0,165),outline=(255,255,255,180),width=2)
+    d.text((88,108),"¿SABÍAS QUE?",font=font(40,True),fill="white")
+    # Caption principal
+    f=font(57,True); words=caption.split(); lines=[]; line=""
+    for word in words:
+        test=(line+" "+word).strip()
+        if d.textbbox((0,0),test,font=f)[2] < W-130: line=test
+        else:
+            if line: lines.append(line)
+            line=word
+    if line: lines.append(line)
+    y=1190 if len(lines)<=3 else 1110
+    for ln in lines[:5]:
+        d.text((65,y),ln,font=f,fill="white",stroke_width=2,stroke_fill=(0,0,0,180)); y+=76
+    d.text((65,1780),f"DESCUBRIMIENTOS  •  {index}/{total}",font=font(28,True),fill=(240,240,240))
+    photo.convert("RGB").save(path,quality=94)
+
+async def make_audio(text,path):
+    await edge_tts.Communicate(text,VOICE,rate="+2%",volume="+0%").save(str(path))
+
+def probe_duration(path):
+    r=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],capture_output=True,text=True,check=True)
+    return max(2.5,float(r.stdout.strip()))
+
+def render_slide(image,audio,out):
+    dur=probe_duration(audio)
+    vf=f"scale=1200:2133,zoompan=z='min(zoom+0.0007,1.08)':d=1:s=1080x1920:fps=25,setsar=1,format=yuv420p"
+    subprocess.run(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),"-vf",vf,"-t",str(dur),"-r","25","-c:v","libx264","-preset","veryfast","-crf","21","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(out)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+def make_video(fact, vertical, output, day_offset=0):
+    scenes=fact["scenes"] if vertical else fact["scenes"]+fact["scenes"][:2]
+    if vertical: scenes=scenes[:4]
+    else: scenes=scenes[:6]
+    with tempfile.TemporaryDirectory() as td:
+        tmp=Path(td); clips=[]; credits=[]
+        for i,(caption,query) in enumerate(scenes,1):
+            images=commons_images(query,limit=1)
+            photo,title,lic,url=images[0]
+            credits.append(f"{title} ({lic}): {url}")
+            slide=tmp/f"slide_{i}.jpg"; audio=tmp/f"audio_{i}.mp3"; clip=tmp/f"clip_{i}.mp4"
+            make_slide(photo,fact["title"],caption,slide,i,len(scenes))
+            asyncio.run(make_audio(caption,audio))
+            render_slide(slide,audio,clip); clips.append(clip)
+        listing=tmp/"concat.txt"
+        listing.write_text("".join("file '"+str(p)+"'\n" for p in clips),encoding="utf-8")
+        subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(listing),"-c","copy","-movflags","+faststart",str(output)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    return credits
+
+def yt_client():
+    keys=["YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET","YOUTUBE_REFRESH_TOKEN"]
+    missing=[k for k in keys if not os.getenv(k)]
+    if missing: raise RuntimeError("Faltan secretos: "+", ".join(missing))
+    c=Credentials(None,refresh_token=os.environ[keys[2]],token_uri="https://oauth2.googleapis.com/token",
+       client_id=os.environ[keys[0]],client_secret=os.environ[keys[1]],scopes=["https://www.googleapis.com/auth/youtube.upload"])
+    c.refresh(Request()); return build("youtube","v3",credentials=c)
+
+def upload(youtube,path,title,description,tags,publish_at):
+    body={"snippet":{"title":title[:100],"description":description[:4900],"tags":tags,"categoryId":"27"},
+          "status":{"privacyStatus":"private","publishAt":publish_at.astimezone(ZoneInfo("UTC")).isoformat().replace("+00:00","Z"),"selfDeclaredMadeForKids":False}}
+    media=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True,chunksize=8*1024*1024)
+    result=youtube.videos().insert(part="snippet,status",body=body,media_body=media).execute()
+    print("PROGRAMADO",title,"videoId=",result.get("id"))
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    dry=os.getenv("DRY_RUN","false").lower()=="true"
+    day=datetime.now(TZ).timetuple().tm_yday
+    shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
+    long_fact=FACTS[(day+3)%len(FACTS)]
+    now=datetime.now(TZ)
+    slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(10,0),(13,0),(16,0),(18,0)]]
+    slots=[s for s in slots if s>now+timedelta(minutes=25)]
+    if dry:
+        fact=shorts[0]; path=OUT/"muestra-descubrimientos.mp4"
+        credits=make_video(fact,True,path)
+        (OUT/"atribuciones.txt").write_text("\n".join(credits),encoding="utf-8")
+        print("PRUEBA LISTA",path,"bytes=",path.stat().st_size)
+        return
+    if len(slots)<4: raise RuntimeError("Ejecución fuera de horario: se necesitan cuatro horarios futuros.")
+    youtube=yt_client()
+    items=[(f'{f["hook"]} #Shorts',f,True,slots[i]) for i,f in enumerate(shorts)]
+    items.append((long_fact["title"]+" | Datos que te sorprenderán",long_fact,False,slots[3]))
+    for title,fact,vertical,slot in items:
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"video.mp4"
+            credits=make_video(fact,vertical,path)
+            description=(" ".join(c for c,q in fact["scenes"])+ "\n\nFuente informativa: "+fact["source"]+
+                         "\n\nCréditos de imágenes (Wikimedia Commons):\n"+"\n".join(credits)+
+                         "\n\nContenido divulgativo. Se indican fuentes y atribuciones de los materiales visuales.")
+            tags=["sabias que","curiosidades","descubrimientos","datos interesantes","ciencia","historia","naturaleza","espacio","educacion"]
+            upload(youtube,path,title,description,tags,slot)
+    print("Producción diaria terminada.")
+
+if __name__=="__main__": main()
