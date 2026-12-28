@@ -7,6 +7,8 @@ from urllib.parse import quote
 import requests
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 import edge_tts
+import imageio_ffmpeg
+from mutagen.mp3 import MP3
 from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
@@ -18,6 +20,7 @@ TZ = ZoneInfo("America/Chihuahua")
 VOICE = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
 W, H = 1080, 1920
 HEADERS = {"User-Agent": "SabiasQueChannelBot/1.0 (educational video production)"}
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 # Datos con fuentes editoriales de referencia. Se rota por día para evitar repetir.
 FACTS = [
@@ -107,13 +110,12 @@ async def make_audio(text,path):
     await edge_tts.Communicate(text,VOICE,rate="+2%",volume="+0%").save(str(path))
 
 def probe_duration(path):
-    r=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)],capture_output=True,text=True,check=True)
-    return max(2.5,float(r.stdout.strip()))
+    return max(2.5,float(MP3(str(path)).info.length))
 
 def render_slide(image,audio,out):
     dur=probe_duration(audio)
     vf=f"scale=1200:2133,zoompan=z='min(zoom+0.0007,1.08)':d=1:s=1080x1920:fps=25,setsar=1,format=yuv420p"
-    subprocess.run(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),"-vf",vf,"-t",str(dur),"-r","25","-c:v","libx264","-preset","veryfast","-crf","21","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(out)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    subprocess.run([FFMPEG,"-y","-loop","1","-i",str(image),"-i",str(audio),"-vf",vf,"-t",str(dur),"-r","25","-c:v","libx264","-preset","veryfast","-crf","21","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",str(out)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
 def make_video(fact, vertical, output, day_offset=0):
     scenes=fact["scenes"][:4] if vertical else fact["scenes"][:12]
