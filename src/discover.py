@@ -104,6 +104,62 @@ def commons_images(query, limit=5):
         raise RuntimeError("Wikimedia Commons no devolvió imágenes con licencia verificable para: "+query)
     return results
 
+
+def generated_ocean_illustration(query, variant=0):
+    # Respaldo original dibujado por código cuando Commons limita las descargas.
+    import hashlib, math
+    seed=int(hashlib.sha256((query+str(variant)).encode()).hexdigest()[:8],16)
+    rng=random.Random(seed)
+    img=Image.new("RGB",(W,H))
+    px=img.load()
+    top=(7+rng.randrange(0,8),28+rng.randrange(0,15),58+rng.randrange(0,18))
+    bottom=(2,8,28)
+    for y in range(H):
+        t=y/(H-1)
+        color=tuple(int(top[i]*(1-t)+bottom[i]*t) for i in range(3))
+        for x in range(W): px[x,y]=color
+    d=ImageDraw.Draw(img,"RGBA")
+    # Rayos suaves y partículas submarinas
+    for i in range(7):
+        x=rng.randint(-250,W+250)
+        d.polygon([(x,0),(x+100,0),(x+420,1250),(x+180,1250)],fill=(70,170,210,18))
+    for i in range(90):
+        x=rng.randint(20,W-20); y=rng.randint(80,H-120); r=rng.randint(3,11)
+        d.ellipse((x-r,y-r,x+r,y+r),outline=(150,225,245,rng.randint(45,110)),width=2)
+    # Fondo marino y algas
+    d.ellipse((-180,1640,W+180,2100),fill=(3,45,55,255))
+    for x in range(30,W,115):
+        pts=[]
+        base=H-120
+        for j in range(7):
+            pts.append((x+int(35*math.sin(j*.8+x)),base-j*105))
+        d.line(pts,fill=(20,130+rng.randrange(50),105,190),width=17,joint="curve")
+    # Pulpo ilustrado original con tentáculos curvos y ventosas
+    cx=W//2+rng.randint(-45,45); cy=1050+rng.randint(-55,55)
+    body=(cx-190,cy-220,cx+190,cy+210)
+    for arm in range(8):
+        angle=math.pi + arm*math.pi/7
+        pts=[]
+        for step in range(9):
+            t=step/8
+            spread=(t*t)*520
+            x=cx+math.cos(angle)*spread + math.sin(t*math.pi*2+arm)*35
+            y=cy+110+t*560
+            pts.append((int(x),int(y)))
+        d.line(pts,fill=(185,75,115,255),width=44,joint="curve")
+        for j in range(2,8):
+            x,y=pts[j]
+            for side in (-1,1):
+                d.ellipse((x+side*18-7,y-6,x+side*18+7,y+8),fill=(255,205,190,220))
+    d.ellipse(body,fill=(215,95,135,255),outline=(255,190,205,255),width=10)
+    d.ellipse((cx-95,cy-20,cx-30,cy+65),fill=(255,255,255,255))
+    d.ellipse((cx+30,cy-20,cx+95,cy+65),fill=(255,255,255,255))
+    d.ellipse((cx-70,cy+5,cx-48,cy+50),fill=(10,20,35,255))
+    d.ellipse((cx+52,cy+5,cx+74,cy+50),fill=(10,20,35,255))
+    d.arc((cx-75,cy+70,cx+75,cy+160),10,170,fill=(70,20,40,255),width=8)
+    d.text((58,90),"ILUSTRACIÓN ORIGINAL",font=font(30,True),fill=(210,245,255,210))
+    return img
+
 def make_slide(photo, headline, caption, path, index, total):
     photo=ImageEnhance.Color(photo).enhance(1.08)
     # Recorte vertical cinematográfico con zona oscura para texto.
@@ -160,9 +216,14 @@ def make_video(fact, vertical, output, day_offset=0):
                 last_asset=(photo.copy(),title,lic,url)
             except Exception as exc:
                 if last_asset is None:
-                    raise
-                print("Usando imagen licenciada anterior como respaldo para:",query,str(exc)[:120])
-                photo,title,lic,url=last_asset[0].copy(),last_asset[1],last_asset[2],last_asset[3]
+                    photo=generated_ocean_illustration(query,i)
+                    title="Ilustración original generada por el canal"
+                    lic="Original, creada por código"
+                    url=""
+                    print("Respaldo ilustrado generado para:",query,str(exc)[:120])
+                else:
+                    print("Usando imagen anterior como respaldo para:",query,str(exc)[:120])
+                    photo,title,lic,url=last_asset[0].copy(),last_asset[1],last_asset[2],last_asset[3]
             credits.append(f"{title} ({lic}): {url}")
             slide=tmp/f"slide_{i}.jpg"; audio=tmp/f"audio_{i}.mp3"; clip=tmp/f"clip_{i}.mp4"
             make_slide(photo,fact["title"],caption,slide,i,len(scenes))
