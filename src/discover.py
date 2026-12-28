@@ -17,7 +17,7 @@ from googleapiclient.http import MediaFileUpload
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 TZ = ZoneInfo("America/Chihuahua")
-VOICE = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
+VOICE = os.getenv("TTS_VOICE", "es-MX-GerardoNeural")
 W, H = 1080, 1920
 HEADERS = {"User-Agent": "SabiasQueChannelBot/1.0 (educational video production)"}
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
