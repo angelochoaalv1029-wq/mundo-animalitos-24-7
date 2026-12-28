@@ -140,9 +140,11 @@ def yt_client():
        client_id=os.environ[keys[0]],client_secret=os.environ[keys[1]],scopes=["https://www.googleapis.com/auth/youtube.upload"])
     c.refresh(Request()); return build("youtube","v3",credentials=c)
 
-def upload(youtube,path,title,description,tags,publish_at):
-    body={"snippet":{"title":title[:100],"description":description[:4900],"tags":tags,"categoryId":"27"},
-          "status":{"privacyStatus":"private","publishAt":publish_at.astimezone(ZoneInfo("UTC")).isoformat().replace("+00:00","Z"),"selfDeclaredMadeForKids":False}}
+def upload(youtube,path,title,description,tags,publish_at=None):
+    status={"privacyStatus":"public" if publish_at is None else "private","selfDeclaredMadeForKids":False}
+    if publish_at is not None:
+        status["publishAt"]=publish_at.astimezone(ZoneInfo("UTC")).isoformat().replace("+00:00","Z")
+    body={"snippet":{"title":title[:100],"description":description[:4900],"tags":tags,"categoryId":"27"},"status":status}
     media=MediaFileUpload(str(path),mimetype="video/mp4",resumable=True,chunksize=8*1024*1024)
     result=youtube.videos().insert(part="snippet,status",body=body,media_body=media).execute()
     print("PROGRAMADO",title,"videoId=",result.get("id"))
