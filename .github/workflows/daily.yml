@@ -33,10 +33,6 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-      - name: Instalar FFmpeg
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then sudo apt-get install -y ffmpeg; fi
-          ffmpeg -version | head -n 1
       - name: Instalar dependencias
         run: pip install -r requirements.txt
       - name: Crear y programar videos de descubrimientos
