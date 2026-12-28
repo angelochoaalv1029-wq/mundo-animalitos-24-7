@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: descubrimientos-first-upload
-  cancel-in-progress: false
+  group: descubrimientos-daily
+  cancel-in-progress: true
 
 jobs:
   produce-and-schedule:
