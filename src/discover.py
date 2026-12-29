@@ -17,7 +17,7 @@ from googleapiclient.http import MediaFileUpload
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 TZ = ZoneInfo("America/Chihuahua")
-VOICE = os.getenv("TTS_VOICE", "es-MX-GerardoNeural")
+VOICE = os.getenv("TTS_VOICE", "es-MX-JorgeNeural")
 W, H = 1080, 1920
 HEADERS = {"User-Agent": "SabiasQueChannelBot/1.0 (educational video production)"}
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
@@ -195,7 +195,21 @@ def make_slide(photo, headline, caption, path, index, total):
     photo.convert("RGB").save(path,quality=94)
 
 async def make_audio(text,path):
-    await edge_tts.Communicate(text,VOICE,rate="+2%",volume="+0%").save(str(path))
+    # Voz masculina mexicana; reintenta cortes temporales del servicio TTS.
+    last_error = None
+    for attempt in range(5):
+        try:
+            await edge_tts.Communicate(
+                text, VOICE, rate="-2%", pitch="-10Hz", volume="+0%"
+            ).save(str(path))
+            if path.exists() and path.stat().st_size > 1000:
+                return
+            raise RuntimeError("El servicio TTS devolvió un archivo de audio vacío.")
+        except Exception as exc:
+            last_error = exc
+            if attempt < 4:
+                await asyncio.sleep(2 ** (attempt + 1))
+    raise RuntimeError(f"No se pudo generar la narración después de 5 intentos: {last_error}")
 
 def probe_duration(path):
     return max(2.5,float(MP3(str(path)).info.length))
@@ -256,8 +270,8 @@ def main():
     dry=os.getenv("DRY_RUN","false").lower()=="true"
     publish_now=os.getenv("PUBLISH_NOW","false").lower()=="true"
     day=datetime.now(TZ).timetuple().tm_yday
-    shorts=[FACTS[(day+i)%len(FACTS)] for i in range(3)]
-    long_set=[FACTS[(day+3+i)%len(FACTS)] for i in range(3)]
+    shorts=[FACTS[(day+i)%len(FACTS)] for i in range(5)]
+    long_set=[FACTS[(day+5+i)%len(FACTS)] for i in range(3)]
     long_fact={"title":"3 curiosidades que parecen mentira","scenes":[scene for item in long_set for scene in item["scenes"]],
                "source":" | ".join(item["source"] for item in long_set)}
     if dry:
@@ -281,13 +295,13 @@ def main():
         print("SHORT PUBLICADO EN YOUTUBE.")
         return
     now=datetime.now(TZ)
-    slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(10,0),(13,0),(16,0),(18,0)]]
+    slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(9,0),(11,0),(13,0),(15,0),(17,0),(19,0)]]
     slots=[s for s in slots if s>now+timedelta(minutes=25)]
-    if len(slots)<4:
-        raise RuntimeError("Ejecución fuera de horario: se necesitan cuatro horarios futuros.")
+    if len(slots)<6:
+        raise RuntimeError("Ejecución fuera de horario: se necesitan seis horarios futuros (5 Shorts y 1 video largo).")
     youtube=yt_client()
     items=[(f'{f["hook"]} #Shorts',f,True,slots[i]) for i,f in enumerate(shorts)]
-    items.append((long_fact["title"]+" | Datos que te sorprenderán",long_fact,False,slots[3]))
+    items.append((long_fact["title"]+" | Datos que te sorprenderán",long_fact,False,slots[5]))
     for title,fact,vertical,slot in items:
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"video.mp4"
