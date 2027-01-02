@@ -223,21 +223,25 @@ def make_video(fact, vertical, output, day_offset=0):
     scenes=fact["scenes"][:4] if vertical else fact["scenes"][:12]
     with tempfile.TemporaryDirectory() as td:
         tmp=Path(td); clips=[]; credits=[]; last_asset=None
+        used_titles=set()
         for i,(caption,query) in enumerate(scenes,1):
             try:
-                images=commons_images(query,limit=1)
-                photo,title,lic,url=images[0]
-                last_asset=(photo.copy(),title,lic,url)
+                # Busca varias opciones por escena y evita reutilizar la misma fotografía
+                # dentro del mismo video. Solo acepta licencias verificables.
+                images=commons_images(query,limit=8)
+                candidate=next((item for item in images if item[1] not in used_titles),None)
+                if candidate is None:
+                    raise RuntimeError("No se encontró una fotografía distinta para esta escena.")
+                photo,title,lic,url=candidate
+                used_titles.add(title)
             except Exception as exc:
-                if last_asset is None:
-                    photo=generated_ocean_illustration(query,i)
-                    title="Ilustración original generada por el canal"
-                    lic="Original, creada por código"
-                    url=""
-                    print("Respaldo ilustrado generado para:",query,str(exc)[:120])
-                else:
-                    print("Usando imagen anterior como respaldo para:",query,str(exc)[:120])
-                    photo,title,lic,url=last_asset[0].copy(),last_asset[1],last_asset[2],last_asset[3]
+                # Nunca repetir la imagen de la escena anterior: usar una ilustración
+                # original distinta y específica para esta escena.
+                photo=generated_ocean_illustration(query,i)
+                title="Ilustración original generada por el canal"
+                lic="Original, creada por código"
+                url=""
+                print("Respaldo ilustrado único para:",query,str(exc)[:160])
             credits.append(f"{title} ({lic}): {url}")
             slide=tmp/f"slide_{i}.jpg"; audio=tmp/f"audio_{i}.mp3"; clip=tmp/f"clip_{i}.mp4"
             make_slide(photo,fact["title"],caption,slide,i,len(scenes))
@@ -282,7 +286,9 @@ def main():
         print("PRUEBA LISTA",path,"bytes=",path.stat().st_size)
         return
     if publish_now:
-        fact=FACTS[0]
+        # Un solo video diario, pero con una historia distinta cada día.
+        # La selección rota por el día del año en la lista FACTS.
+        fact=FACTS[(day-1) % len(FACTS)]
         youtube=yt_client()
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"short-descubrimiento.mp4"
@@ -290,9 +296,9 @@ def main():
             description=(" ".join(c for c,q in fact["scenes"])+ "\\n\\nFuente informativa: "+fact["source"]+
                          "\\n\\nCréditos de imágenes (Wikimedia Commons):\\n"+"\\n".join(credits)+
                          "\\n\\nContenido divulgativo. Fotografías con licencias indicadas y atribución.")
-            upload(youtube,path,"¿Sabías que los pulpos tienen tres corazones? 🐙 #Shorts",description,
-                   ["sabias que","curiosidades","pulpos","animales","naturaleza","ciencia","shorts"],None)
-        print("SHORT PUBLICADO EN YOUTUBE.")
+            upload(youtube,path,fact["hook"]+" #Shorts",description,
+                   ["sabias que","curiosidades","descubrimientos","ciencia","naturaleza","shorts"],None)
+        print("SHORT DIARIO PUBLICADO:",fact["title"])
         return
     now=datetime.now(TZ)
     slots=[now.replace(hour=h,minute=m,second=0,microsecond=0) for h,m in [(9,0),(11,0),(13,0),(15,0),(17,0),(19,0)]]
