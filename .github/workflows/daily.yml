@@ -45,7 +45,18 @@ jobs:
           PUBLISH_NOW: true
         run: |
           python -m py_compile src/discover.py
-          python src/discover.py
+          for attempt in 1 2 3; do
+            echo "Intento de producción $attempt de 3"
+            if python src/discover.py; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Falló la producción; esperando 30 segundos para reintentar."
+              sleep 30
+            fi
+          done
+          echo "La producción falló después de 3 intentos."
+          exit 1
       - name: Guardar video de prueba
         if: ${{ false }}
         uses: actions/upload-artifact@v4
