@@ -235,13 +235,13 @@ def make_video(fact, vertical, output, day_offset=0):
                 photo,title,lic,url=candidate
                 used_titles.add(title)
             except Exception as exc:
-                # Nunca repetir la imagen de la escena anterior: usar una ilustración
-                # original distinta y específica para esta escena.
-                photo=generated_ocean_illustration(query,i)
-                title="Ilustración original generada por el canal"
-                lic="Original, creada por código"
-                url=""
-                print("Respaldo ilustrado único para:",query,str(exc)[:160])
+                # No publicar una escena con una imagen genérica o repetida.
+                # Hacer fallar el render permite que Actions reintente el trabajo.
+                raise RuntimeError(
+                    f"No se encontró una imagen licenciada y distinta para la escena {i} "
+                    f"({query}). Se cancela para no publicar un video visualmente incorrecto. "
+                    f"Detalle: {exc}"
+                ) from exc
             credits.append(f"{title} ({lic}): {url}")
             slide=tmp/f"slide_{i}.jpg"; audio=tmp/f"audio_{i}.mp3"; clip=tmp/f"clip_{i}.mp4"
             make_slide(photo,fact["title"],caption,slide,i,len(scenes))
